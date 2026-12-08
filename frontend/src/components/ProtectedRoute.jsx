@@ -10,9 +10,9 @@ function ProtectedRoute({ children, requiredRole }) {
     return <Navigate to="/" replace />;
   }
 
-  // If a specific role is required, verify the user's role matches
+  // If a specific role is required, redirect other authenticated users to /my-appointments
   if (requiredRole && role !== requiredRole) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/my-appointments" replace />;
   }
 
   return children;

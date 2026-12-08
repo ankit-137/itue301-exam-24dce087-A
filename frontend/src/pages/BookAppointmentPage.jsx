@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../config.js';
+import { useAuth } from '../context/AuthContext.jsx';
 
 const ALLOWED_TIME_SLOTS = [
   '09:00',
@@ -12,6 +15,9 @@ const ALLOWED_TIME_SLOTS = [
 ];
 
 function BookAppointmentPage() {
+  const { token, logout } = useAuth();
+  const navigate = useNavigate();
+
   const [doctors, setDoctors] = useState([]);
   const [loadingDoctors, setLoadingDoctors] = useState(true);
   const [doctorError, setDoctorError] = useState('');
@@ -22,6 +28,10 @@ function BookAppointmentPage() {
   const [timeSlot, setTimeSlot] = useState(ALLOWED_TIME_SLOTS[0]);
   const [visitType, setVisitType] = useState('in-person');
 
+  const [submitting, setSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState('');
+  const [bookedAppointmentNo, setBookedAppointmentNo] = useState('');
+
   useEffect(() => {
     let isMounted = true;
 
@@ -30,7 +40,7 @@ function BookAppointmentPage() {
       setDoctorError('');
 
       try {
-        const response = await fetch('/api/v1/doctors');
+        const response = await fetch(`${API_BASE_URL}/doctors`);
         if (!response.ok) {
           throw new Error('Failed to load doctors');
         }
@@ -68,24 +78,70 @@ function BookAppointmentPage() {
       : selectedDoctor.consultationFee
     : null;
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    // Appointment booking submission API will be connected in a future task
+    if (submitting) return;
+
+    setSubmitting(true);
+    setBookingError('');
+    setBookedAppointmentNo('');
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/appointments`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          doctorId: doctor,
+          date,
+          timeSlot,
+          visitType,
+        }),
+      });
+
+      if (response.status === 401) {
+        logout();
+        navigate('/', { replace: true });
+        return;
+      }
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        setBookingError(
+          data.message || data.error || 'Unable to book appointment. Please try again.'
+        );
+        return;
+      }
+
+      const appointmentNo =
+        data.appointmentNo || data.appointment?.appointmentNo || '';
+      setBookedAppointmentNo(appointmentNo);
+    } catch (error) {
+      setBookingError('Unable to book appointment. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <div style={{ padding: '16px', maxWidth: '480px' }}>
+    <section className="page-card">
       <h2>Book Appointment</h2>
+      <p className="text-muted">Select a doctor, date, time slot, and visit type.</p>
 
-      {loadingDoctors && <p>Loading doctors...</p>}
-      {doctorError && <p style={{ color: 'red' }}>{doctorError}</p>}
+      {loadingDoctors && <p className="text-muted">Loading doctors...</p>}
+      {doctorError && <p className="feedback feedback-error">{doctorError}</p>}
 
       <form onSubmit={handleSubmit}>
-        <div style={{ marginBottom: '12px' }}>
-          <label htmlFor="doctor">Doctor</label>
-          <br />
+        <div className="form-group">
+          <label className="form-label" htmlFor="doctor">
+            Doctor
+          </label>
           <select
             id="doctor"
+            className="form-control"
             value={doctor}
             onChange={(e) => setDoctor(e.target.value)}
             required
@@ -102,11 +158,13 @@ function BookAppointmentPage() {
           </select>
         </div>
 
-        <div style={{ marginBottom: '12px' }}>
-          <label htmlFor="date">Date</label>
-          <br />
+        <div className="form-group">
+          <label className="form-label" htmlFor="date">
+            Date
+          </label>
           <input
             id="date"
+            className="form-control"
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
@@ -114,11 +172,13 @@ function BookAppointmentPage() {
           />
         </div>
 
-        <div style={{ marginBottom: '12px' }}>
-          <label htmlFor="timeSlot">Time Slot</label>
-          <br />
+        <div className="form-group">
+          <label className="form-label" htmlFor="timeSlot">
+            Time Slot
+          </label>
           <select
             id="timeSlot"
+            className="form-control"
             value={timeSlot}
             onChange={(e) => setTimeSlot(e.target.value)}
             required
@@ -131,11 +191,13 @@ function BookAppointmentPage() {
           </select>
         </div>
 
-        <div style={{ marginBottom: '12px' }}>
-          <label htmlFor="visitType">Visit Type</label>
-          <br />
+        <div className="form-group">
+          <label className="form-label" htmlFor="visitType">
+            Visit Type
+          </label>
           <select
             id="visitType"
+            className="form-control"
             value={visitType}
             onChange={(e) => setVisitType(e.target.value)}
             required
@@ -146,14 +208,24 @@ function BookAppointmentPage() {
         </div>
 
         {payableFee !== null && (
-          <p>
-            <strong>Payable fee: ₹{payableFee}</strong>
+          <div className="fee-summary">
+            <span>Payable fee: ₹{payableFee}</span>
+          </div>
+        )}
+
+        {bookingError && <p className="feedback feedback-error">{bookingError}</p>}
+        {bookedAppointmentNo && (
+          <p className="feedback feedback-success">
+            Appointment booked successfully! Appointment No:{' '}
+            <strong>{bookedAppointmentNo}</strong>
           </p>
         )}
 
-        <button type="submit">Book Appointment</button>
+        <button type="submit" className="btn btn-primary btn-full" disabled={submitting}>
+          {submitting ? 'Booking...' : 'Book Appointment'}
+        </button>
       </form>
-    </div>
+    </section>
   );
 }
 
