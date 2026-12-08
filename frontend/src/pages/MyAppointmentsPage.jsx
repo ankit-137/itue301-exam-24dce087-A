@@ -111,9 +111,11 @@ function MyAppointmentsPage() {
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        setCancelError(
-          data.message || data.error || 'Unable to cancel appointment. Please try again.'
-        );
+        const detailedError =
+          Array.isArray(data.errors) && data.errors.length > 0
+            ? data.errors.join(', ')
+            : data.message || data.error || 'Unable to cancel appointment. Please try again.';
+        setCancelError(detailedError);
         return;
       }
 

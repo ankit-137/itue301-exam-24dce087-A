@@ -11,7 +11,6 @@ function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
-  const [role, setRole] = useState('patient');
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -29,18 +28,22 @@ function RegisterPage() {
       const response = await fetch(`${API_BASE_URL}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password, phone, role }),
+        body: JSON.stringify({ name, email, password, phone }),
       });
 
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        setError(data.message || data.error || 'Registration failed. Please try again.');
+        const detailedError =
+          Array.isArray(data.errors) && data.errors.length > 0
+            ? data.errors.join(', ')
+            : data.message || data.error || 'Registration failed. Please try again.';
+        setError(detailedError);
         return;
       }
 
       if (data.token) {
-        const userData = data.user || { name, email, phone, role: data.role || role };
+        const userData = data.user || { name, email, phone, role: data.role || 'patient' };
         login(userData, data.token);
         navigate(userData.role === 'doctor' ? '/doctor' : '/my-appointments');
         return;
@@ -49,9 +52,7 @@ function RegisterPage() {
       setSuccessMessage('Registration successful! Redirecting to login...');
       setTimeout(() => navigate('/'), 1000);
     } catch (err) {
-      setError(
-        'Backend register endpoint is not reachable yet. Once /api/v1/auth/register is running, registration will complete automatically.'
-      );
+      setError('Unable to reach the server. Please make sure the backend is running.');
     } finally {
       setSubmitting(false);
     }
@@ -61,7 +62,7 @@ function RegisterPage() {
     <section className="auth-wrapper">
       <div className="auth-card">
         <h2>Register for MediSlot</h2>
-        <p className="auth-subtitle">Create your account to schedule clinic visits.</p>
+        <p className="auth-subtitle">Create a patient account to schedule clinic visits.</p>
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
@@ -119,26 +120,9 @@ function RegisterPage() {
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="Enter your phone number"
+              placeholder="Enter 10-digit phone number"
               required
             />
-          </div>
-
-          <div className="form-group">
-            <label className="form-label" htmlFor="role">
-              Role
-            </label>
-            <select
-              id="role"
-              className="form-control"
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              required
-            >
-              <option value="patient">patient</option>
-              <option value="doctor">doctor</option>
-              <option value="admin">admin</option>
-            </select>
           </div>
 
           {error && <p className="feedback feedback-error">{error}</p>}

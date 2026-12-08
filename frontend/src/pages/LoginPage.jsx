@@ -51,23 +51,10 @@ function LoginPage() {
 
       completeLogin(userData, authToken);
     } catch (err) {
-      setError(
-        'Backend login endpoint is not reachable. Use a Demo Login button below to test the frontend.'
-      );
+      setError('Unable to reach the server. Please make sure the backend is running.');
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const handleDemoLogin = (role) => {
-    completeLogin(
-      {
-        name: role === 'doctor' ? 'Dr. Demo' : 'Demo Patient',
-        email: `${role}@medislot.local`,
-        role,
-      },
-      `demo-${role}-token`
-    );
   };
 
   return (
@@ -117,26 +104,6 @@ function LoginPage() {
         <p className="auth-footer">
           Don&apos;t have an account? <Link to="/register">Register</Link>
         </p>
-
-        <div className="demo-access">
-          <p className="demo-access-title">Demo Access (for frontend demonstration)</p>
-          <div className="demo-actions">
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => handleDemoLogin('patient')}
-            >
-              Demo Login as Patient
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => handleDemoLogin('doctor')}
-            >
-              Demo Login as Doctor
-            </button>
-          </div>
-        </div>
       </div>
     </section>
   );

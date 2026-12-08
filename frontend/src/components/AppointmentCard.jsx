@@ -11,9 +11,10 @@ function formatDate(dateInput) {
   const parsed = new Date(dateInput);
   if (Number.isNaN(parsed.getTime())) return String(dateInput);
 
-  const day = String(parsed.getDate()).padStart(2, '0');
-  const month = String(parsed.getMonth() + 1).padStart(2, '0');
-  const year = parsed.getFullYear();
+  // Use UTC components so midnight-UTC dates never shift backward across timezones
+  const day = String(parsed.getUTCDate()).padStart(2, '0');
+  const month = String(parsed.getUTCMonth() + 1).padStart(2, '0');
+  const year = parsed.getUTCFullYear();
   return `${day}/${month}/${year}`;
 }
 

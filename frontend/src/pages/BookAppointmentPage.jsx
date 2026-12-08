@@ -110,9 +110,11 @@ function BookAppointmentPage() {
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        setBookingError(
-          data.message || data.error || 'Unable to book appointment. Please try again.'
-        );
+        const detailedError =
+          Array.isArray(data.errors) && data.errors.length > 0
+            ? data.errors.join(', ')
+            : data.message || data.error || 'Unable to book appointment. Please try again.';
+        setBookingError(detailedError);
         return;
       }
 
@@ -151,7 +153,9 @@ function BookAppointmentPage() {
               const value = String(doc._id || doc.id || doc.name);
               return (
                 <option key={value} value={value}>
-                  {doc.name} (₹{doc.consultationFee})
+                  {doc.name}
+                  {doc.specialization ? ` - ${doc.specialization}` : ''} (₹{doc.consultationFee})
+                  {doc.isAvailable === false ? ' [Unavailable]' : ''}
                 </option>
               );
             })}
